@@ -1,0 +1,1338 @@
+import { useState, useEffect, useRef } from "react";
+
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const CATEGORIES = [
+  { id: "womens", name: "Women's Wear", icon: "👗" },
+  { id: "mens", name: "Men's Wear", icon: "👔" },
+  { id: "childrens", name: "Children's Wear", icon: "🧒" },
+  { id: "shoes", name: "Shoes", icon: "👟" },
+  { id: "bags", name: "Bags & Accessories", icon: "👜" },
+  { id: "jewelry", name: "Jewelry & Hair", icon: "💍" },
+];
+
+const COUNTRIES = [
+  { code: "CN", name: "China", flag: "🇨🇳" },
+  { code: "TR", name: "Turkey", flag: "🇹🇷" },
+  { code: "IN", name: "India", flag: "🇮🇳" },
+  { code: "BD", name: "Bangladesh", flag: "🇧🇩" },
+  { code: "VN", name: "Vietnam", flag: "🇻🇳" },
+  { code: "PK", name: "Pakistan", flag: "🇵🇰" },
+  { code: "MA", name: "Morocco", flag: "🇲🇦" },
+  { code: "ID", name: "Indonesia", flag: "🇮🇩" },
+];
+
+const PRODUCTS = [
+  { id: 1, name: "Premium Cotton T-Shirts Bundle", category: "mens", supplier: "Shanghai TextileCo", country: "CN", pricePerUnit: 2.40, moq: 500, stock: 15000, image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&q=80", verified: true, description: "100% premium combed cotton. Pre-shrunk. Available in 12 colors. Ring-spun for superior softness.", tags: ["cotton", "basics", "summer"] },
+  { id: 2, name: "Floral Summer Dresses", category: "womens", supplier: "Ankara Fashion Hub", country: "TR", pricePerUnit: 7.20, moq: 200, stock: 3000, image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=400&q=80", verified: true, description: "Lightweight chiffon floral dresses. Perfect for spring/summer collections.", tags: ["dresses", "floral", "summer"] },
+  { id: 3, name: "Children's Sportswear Set", category: "childrens", supplier: "KidWear India", country: "IN", pricePerUnit: 4.50, moq: 300, stock: 8000, image: "https://images.unsplash.com/photo-1503944583220-79d8926ad5e2?w=400&q=80", verified: false, description: "2-piece matching sportswear sets for kids ages 4–12. Breathable polyester blend.", tags: ["kids", "sports", "sets"] },
+  { id: 4, name: "Leather Sneakers Collection", category: "shoes", supplier: "Guangzhou Footwear", country: "CN", pricePerUnit: 12.80, moq: 100, stock: 5000, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80", verified: true, description: "PU leather upper, rubber sole. Sizes EU 36–45. Classic white and 6 additional colorways.", tags: ["sneakers", "leather", "casual"] },
+  { id: 5, name: "Tote Bag Set – Canvas", category: "bags", supplier: "Dhaka Bags & More", country: "BD", pricePerUnit: 1.90, moq: 1000, stock: 50000, image: "https://images.unsplash.com/photo-1544816155-12df9643f363?w=400&q=80", verified: true, description: "Heavy-duty 12oz canvas tote bags. Natural, black, navy. Custom printing available at +$0.30/unit.", tags: ["tote", "canvas", "eco"] },
+  { id: 6, name: "Gold-Plated Jewelry Set", category: "jewelry", supplier: "Istanbul Gold Works", country: "TR", pricePerUnit: 5.60, moq: 150, stock: 2000, image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=400&q=80", verified: true, description: "18k gold-plated necklace + earring sets. Anti-tarnish coating. Velvet pouches included.", tags: ["gold", "jewelry", "sets"] },
+  { id: 7, name: "Denim Jeans – Slim Fit", category: "mens", supplier: "Vietnam Denim Co", country: "VN", pricePerUnit: 8.30, moq: 200, stock: 4000, image: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&q=80", verified: false, description: "98% cotton 2% elastane slim fit jeans. Sizes 28–38 waist. 5 wash variants available.", tags: ["denim", "jeans", "slim"] },
+  { id: 8, name: "Hijab Scarves Bundle", category: "womens", supplier: "Casablanca Textiles", country: "MA", pricePerUnit: 2.10, moq: 500, stock: 20000, image: "https://images.unsplash.com/photo-1617042375876-a13e36732a04?w=400&q=80", verified: true, description: "Soft chiffon hijabs. 40+ colors available. Pre-packaged in sets of 6 mixed colors.", tags: ["hijab", "modest", "scarves"] },
+  { id: 9, name: "Athletic Leggings – Women's", category: "womens", supplier: "Jakarta ActiveWear", country: "ID", pricePerUnit: 5.20, moq: 300, stock: 6000, image: "https://images.unsplash.com/photo-1506629082955-511b1aa562c8?w=400&q=80", verified: true, description: "4-way stretch high-waist leggings. Moisture-wicking. Sizes XS–XXL. 8 solid colors.", tags: ["leggings", "activewear", "gym"] },
+  { id: 10, name: "Winter Puffer Jackets", category: "mens", supplier: "Shanghai TextileCo", country: "CN", pricePerUnit: 18.50, moq: 100, stock: 2500, image: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&q=80", verified: true, description: "Lightweight down-alternative puffer. Water-resistant outer shell. Packable design.", tags: ["jacket", "winter", "puffer"] },
+  { id: 11, name: "Backpack – Urban Style", category: "bags", supplier: "Guangzhou Footwear", country: "CN", pricePerUnit: 9.70, moq: 200, stock: 3000, image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&q=80", verified: false, description: "15L urban backpack with USB charging port slot, padded laptop sleeve (fits up to 14\").", tags: ["backpack", "urban", "tech"] },
+  { id: 12, name: "Kids Formal Dress Set", category: "childrens", supplier: "KidWear India", country: "IN", pricePerUnit: 6.80, moq: 150, stock: 1800, image: "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=400&q=80", verified: true, description: "Boys & girls formal sets for ages 2–10. Wedding/event ready. Multiple color sets available.", tags: ["kids", "formal", "sets"] },
+];
+
+const SUPPLIERS = [
+  { id: 1, name: "Shanghai TextileCo", country: "CN", verified: true, listings: 47, about: "Leading textile manufacturer with 20 years of export experience. Specializing in basics, knitwear, and outerwear for global B2B clients.", contact: "+86 21 8888 0000", email: "export@shanghaitextile.com" },
+  { id: 2, name: "Ankara Fashion Hub", country: "TR", verified: true, listings: 23, about: "Premium Turkish fashion supplier. Known for quality women's wear, modest fashion, and seasonal collections. EU-standard manufacturing.", contact: "+90 312 555 0000", email: "sales@ankarafashion.com" },
+  { id: 3, name: "KidWear India", country: "IN", verified: false, listings: 18, about: "India's fastest-growing children's wear exporter. Soft, safe, certified fabrics. OCA-100 certified materials.", contact: "+91 98200 00000", email: "bulk@kidwearindia.com" },
+];
+
+const SAVED_PRODUCTS_INITIAL = [1, 4, 6];
+
+// ─── ICONS ───────────────────────────────────────────────────────────────────
+
+const IconCart = () => (
+  <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+    <path d="M3 4h3l3.5 12h12l2.5-8H8" stroke="#E10600" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="11.5" cy="21" r="1.5" fill="#E10600"/>
+    <circle cx="18.5" cy="21" r="1.5" fill="#E10600"/>
+    <text x="13" y="14" fontSize="7" fontWeight="900" fill="#E10600" textAnchor="middle">R</text>
+  </svg>
+);
+
+const IconSun = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+    <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+  </svg>
+);
+
+const IconMoon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+  </svg>
+);
+
+const IconSearch = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  </svg>
+);
+
+const IconChevron = ({ dir = "down" }) => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" style={{ transform: dir === "up" ? "rotate(180deg)" : dir === "left" ? "rotate(90deg)" : dir === "right" ? "rotate(-90deg)" : "none" }}>
+    <polyline points="6 9 12 15 18 9"/>
+  </svg>
+);
+
+const IconVerified = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="#E10600">
+    <path d="M12 2l2.4 4.8 5.6.8-4 3.9.9 5.5L12 14.5 7.1 17l.9-5.5-4-3.9 5.6-.8z"/>
+  </svg>
+);
+
+const IconHeart = ({ filled }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill={filled ? "#E10600" : "none"} stroke={filled ? "#E10600" : "currentColor"} strokeWidth="2" strokeLinecap="round">
+    <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+  </svg>
+);
+
+const IconSend = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+  </svg>
+);
+
+const IconMenu = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
+  </svg>
+);
+
+const IconX = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+  </svg>
+);
+
+const IconGlobe = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+    <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+  </svg>
+);
+
+const IconShield = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+  </svg>
+);
+
+const IconMessage = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+  </svg>
+);
+
+const IconPlus = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+  </svg>
+);
+
+const IconBarChart = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+  </svg>
+);
+
+const IconSettings = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/>
+  </svg>
+);
+
+const IconList = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+    <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+  </svg>
+);
+
+const IconArrowLeft = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="19" y1="12" x2="5" y2="12"/>
+    <polyline points="12 19 5 12 12 5"/>
+  </svg>
+);
+
+// ─── STYLES ──────────────────────────────────────────────────────────────────
+
+const globalStyles = `
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap');
+  
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  :root {
+    --red: #E10600;
+    --red-hover: #c00500;
+    --bg: #FFFFFF;
+    --bg2: #F8F8F8;
+    --bg3: #F0F0F0;
+    --card: #F8F8F8;
+    --border: #EAEAEA;
+    --text: #111111;
+    --text2: #555555;
+    --text3: #999999;
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 24px rgba(0,0,0,0.10);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --radius-lg: 20px;
+  }
+
+  .dark {
+    --bg: #111111;
+    --bg2: #1A1A1A;
+    --bg3: #242424;
+    --card: #1A1A1A;
+    --border: #2A2A2A;
+    --text: #FFFFFF;
+    --text2: #AAAAAA;
+    --text3: #666666;
+    --shadow: 0 2px 12px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  
+  * { transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .rb-btn-primary {
+    background: var(--red);
+    color: white;
+    border: none;
+    padding: 11px 22px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .rb-btn-primary:hover { background: var(--red-hover); }
+
+  .rb-btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    padding: 10px 22px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .rb-btn-secondary:hover { border-color: var(--text); }
+
+  .rb-btn-outline-red {
+    background: transparent;
+    color: var(--red);
+    border: 1.5px solid var(--red);
+    padding: 10px 22px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .rb-btn-outline-red:hover { background: rgba(225,6,0,0.06); }
+
+  .rb-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .rb-input {
+    background: var(--bg2);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    width: 100%;
+  }
+  .rb-input:focus { border-color: var(--red); }
+  .rb-input::placeholder { color: var(--text3); }
+
+  .rb-select {
+    background: var(--bg2);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+  }
+  .rb-select:focus { border-color: var(--red); }
+
+  .tag {
+    background: var(--bg3);
+    color: var(--text2);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .verified-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(225,6,0,0.08);
+    color: var(--red);
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  @media (max-width: 768px) {
+    .hide-mobile { display: none !important; }
+  }
+  @media (min-width: 769px) {
+    .hide-desktop { display: none !important; }
+  }
+`;
+
+// ─── APP ─────────────────────────────────────────────────────────────────────
+
+export default function RedBulk() {
+  const [dark, setDark] = useState(false);
+  const [page, setPage] = useState("home");
+  const [history, setHistory] = useState(["home"]);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedSupplier, setSelectedSupplier] = useState(null);
+  const [saved, setSaved] = useState(SAVED_PRODUCTS_INITIAL);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [accountType, setAccountType] = useState("buyer"); // buyer | supplier
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [searchQ, setSearchQ] = useState("");
+  const [filterCategory, setFilterCategory] = useState("");
+  const [filterCountry, setFilterCountry] = useState("");
+  const [filterVerified, setFilterVerified] = useState(false);
+  const [activeTab, setActiveTab] = useState("description");
+  const [dashboardSection, setDashboardSection] = useState("saved");
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [msgThread, setMsgThread] = useState(null);
+  const [msgInput, setMsgInput] = useState("");
+  const [messages, setMessages] = useState({
+    1: [{ from: "them", text: "Hello! We have your requested items in stock. Minimum order is 500 units.", time: "10:32 AM" }],
+  });
+  const [loginForm, setLoginForm] = useState({ email: "", password: "", type: "buyer" });
+  const [addListingForm, setAddListingForm] = useState({ name: "", category: "", country: "", price: "", moq: "", stock: "", description: "" });
+
+  const navTo = (p, extra = null) => {
+    setHistory(h => [...h, p]);
+    setPage(p);
+    if (extra?.product) setSelectedProduct(extra.product);
+    if (extra?.supplier) setSelectedSupplier(extra.supplier);
+    setMobileMenu(false);
+    setExploreOpen(false);
+    window.scrollTo(0, 0);
+  };
+
+  const goBack = () => {
+    if (history.length <= 1) { setPage("home"); setHistory(["home"]); return; }
+    const newHistory = history.slice(0, -1);
+    const prev = newHistory[newHistory.length - 1];
+    setHistory(newHistory);
+    setPage(prev);
+    window.scrollTo(0, 0);
+  };
+
+  const canGoBack = history.length > 1;
+
+  const toggleSave = (id) => {
+    setSaved(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
+  };
+
+  const filteredProducts = PRODUCTS.filter(p => {
+    if (searchQ && !p.name.toLowerCase().includes(searchQ.toLowerCase()) && !p.supplier.toLowerCase().includes(searchQ.toLowerCase())) return false;
+    if (filterCategory && p.category !== filterCategory) return false;
+    if (filterCountry && p.country !== filterCountry) return false;
+    if (filterVerified && !p.verified) return false;
+    return true;
+  });
+
+  const countryOf = (code) => COUNTRIES.find(c => c.code === code) || { flag: "🌍", name: code };
+
+  const sendMsg = () => {
+    if (!msgInput.trim() || msgThread === null) return;
+    setMessages(m => ({
+      ...m,
+      [msgThread]: [...(m[msgThread] || []), { from: "me", text: msgInput, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }]
+    }));
+    setMsgInput("");
+  };
+
+  return (
+    <div className={dark ? "dark" : ""} style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--text)" }}>
+      <style>{globalStyles}</style>
+
+      {/* NAVBAR */}
+      <Navbar dark={dark} setDark={setDark} navTo={navTo} goBack={goBack} canGoBack={canGoBack} loggedIn={loggedIn} mobileMenu={mobileMenu} setMobileMenu={setMobileMenu} searchQ={searchQ} setSearchQ={setSearchQ} exploreOpen={exploreOpen} setExploreOpen={setExploreOpen} page={page} />
+
+      {/* PAGES */}
+      {page === "home" && <HomePage navTo={navTo} />}
+      {page === "marketplace" && <MarketplacePage products={filteredProducts} allProducts={PRODUCTS} saved={saved} toggleSave={toggleSave} navTo={navTo} goBack={goBack} countryOf={countryOf} filterCategory={filterCategory} setFilterCategory={setFilterCategory} filterCountry={filterCountry} setFilterCountry={setFilterCountry} filterVerified={filterVerified} setFilterVerified={setFilterVerified} />}
+      {page === "product" && selectedProduct && <ProductDetailPage product={selectedProduct} saved={saved} toggleSave={toggleSave} navTo={navTo} goBack={goBack} countryOf={countryOf} activeTab={activeTab} setActiveTab={setActiveTab} loggedIn={loggedIn} />}
+      {page === "supplier" && selectedSupplier && <SupplierProfilePage supplier={selectedSupplier} products={PRODUCTS} navTo={navTo} goBack={goBack} countryOf={countryOf} saved={saved} toggleSave={toggleSave} />}
+      {page === "dashboard" && <DashboardPage loggedIn={loggedIn} accountType={accountType} navTo={navTo} goBack={goBack} saved={saved} toggleSave={toggleSave} products={PRODUCTS} section={dashboardSection} setSection={setDashboardSection} addListingForm={addListingForm} setAddListingForm={setAddListingForm} />}
+      {page === "messages" && <MessagesPage messages={messages} msgThread={msgThread} setMsgThread={setMsgThread} msgInput={msgInput} setMsgInput={setMsgInput} sendMsg={sendMsg} goBack={goBack} />}
+      {page === "login" && <LoginPage navTo={navTo} goBack={goBack} form={loginForm} setForm={setLoginForm} setLoggedIn={setLoggedIn} setAccountType={setAccountType} />}
+      {page === "signup" && <SignupPage navTo={navTo} goBack={goBack} setLoggedIn={setLoggedIn} setAccountType={setAccountType} />}
+
+      {/* FOOTER */}
+      <Footer navTo={navTo} />
+    </div>
+  );
+}
+
+// ─── NAVBAR ──────────────────────────────────────────────────────────────────
+
+function Navbar({ dark, setDark, navTo, goBack, canGoBack, loggedIn, mobileMenu, setMobileMenu, searchQ, setSearchQ, exploreOpen, setExploreOpen, page }) {
+  return (
+    <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, background: "var(--bg)", borderBottom: "1px solid var(--border)", height: 64 }}>
+      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 24px", height: "100%", display: "flex", alignItems: "center", gap: 12 }}>
+
+        {/* Back Button */}
+        {canGoBack && (
+          <button onClick={goBack} style={{ background: "none", border: "1.5px solid var(--border)", borderRadius: 8, color: "var(--text2)", cursor: "pointer", padding: "6px 10px", display: "flex", alignItems: "center", gap: 5, fontFamily: "inherit", fontSize: 13, fontWeight: 600, flexShrink: 0, whiteSpace: "nowrap" }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--text)"; e.currentTarget.style.color = "var(--text)"; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--text2)"; }}>
+            <IconArrowLeft /> <span className="hide-mobile">Back</span>
+          </button>
+        )}
+
+        {/* Logo */}
+        <div onClick={() => navTo("home")} style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          <IconCart />
+          <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 20, fontWeight: 800, letterSpacing: "-0.02em" }}>
+            <span style={{ color: "#E10600" }}>Red</span><span style={{ color: "var(--text)" }}>Bulk</span>
+          </span>
+        </div>
+
+        {/* Search */}
+        <div style={{ flex: 1, maxWidth: 480, position: "relative" }} className="hide-mobile">
+          <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text3)" }}><IconSearch /></span>
+          <input className="rb-input" value={searchQ} onChange={e => setSearchQ(e.target.value)} onFocus={() => navTo("marketplace")} placeholder="Search products, suppliers, countries…" style={{ paddingLeft: 38, borderRadius: 10 }} />
+        </div>
+
+        {/* Right Nav */}
+        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }} className="hide-mobile">
+          {/* Explore Dropdown */}
+          <div style={{ position: "relative" }}>
+            <button onClick={() => setExploreOpen(o => !o)} style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer", display: "flex", alignItems: "center", gap: 4, fontFamily: "inherit", fontSize: 14, fontWeight: 500, padding: "8px 10px" }}>
+              Explore <IconChevron dir={exploreOpen ? "up" : "down"} />
+            </button>
+            {exploreOpen && (
+              <div className="rb-card" style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, width: 180, padding: 8, boxShadow: "var(--shadow-md)" }}>
+                {CATEGORIES.map(c => (
+                  <div key={c.id} onClick={() => navTo("marketplace")} style={{ padding: "10px 12px", borderRadius: 8, cursor: "pointer", fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}
+                    onMouseEnter={e => e.currentTarget.style.background = "var(--bg3)"}
+                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                    {c.icon} {c.name}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <button onClick={() => navTo("marketplace")} style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 500, padding: "8px 10px" }}>Suppliers</button>
+          <button onClick={() => navTo("marketplace")} style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 500, padding: "8px 10px" }}>Buyers</button>
+          <button className="rb-btn-primary" onClick={() => loggedIn ? navTo("dashboard") : navTo("signup")} style={{ padding: "9px 16px" }}>
+            <IconPlus /> Post Listing
+          </button>
+          {loggedIn ? (
+            <>
+              <button className="rb-btn-secondary" onClick={() => navTo("messages")} style={{ padding: "9px 14px" }}><IconMessage /></button>
+              <button className="rb-btn-secondary" onClick={() => navTo("dashboard")} style={{ padding: "9px 14px" }}>Dashboard</button>
+            </>
+          ) : (
+            <>
+              <button className="rb-btn-secondary" onClick={() => navTo("login")}>Login</button>
+              <button className="rb-btn-primary" onClick={() => navTo("signup")}>Sign Up</button>
+            </>
+          )}
+          <button onClick={() => setDark(d => !d)} style={{ background: "none", border: "1.5px solid var(--border)", borderRadius: 8, color: "var(--text2)", cursor: "pointer", padding: "7px 9px", display: "flex", alignItems: "center" }}>
+            {dark ? <IconSun /> : <IconMoon />}
+          </button>
+        </div>
+
+        {/* Mobile */}
+        <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }} className="hide-desktop">
+          <button onClick={() => setDark(d => !d)} style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer", padding: 4 }}>
+            {dark ? <IconSun /> : <IconMoon />}
+          </button>
+          <button onClick={() => setMobileMenu(m => !m)} style={{ background: "none", border: "none", color: "var(--text)", cursor: "pointer", padding: 4 }}>
+            {mobileMenu ? <IconX /> : <IconMenu />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Menu */}
+      {mobileMenu && (
+        <div style={{ background: "var(--bg)", borderBottom: "1px solid var(--border)", padding: 16 }} className="hide-desktop">
+          <input className="rb-input" value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="Search…" style={{ marginBottom: 12 }} onFocus={() => navTo("marketplace")} />
+          {["marketplace", "login", "signup"].map(p => (
+            <div key={p} onClick={() => navTo(p)} style={{ padding: "12px 0", borderBottom: "1px solid var(--border)", cursor: "pointer", fontSize: 15, fontWeight: 500, textTransform: "capitalize" }}>{p}</div>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+// ─── HOME PAGE ───────────────────────────────────────────────────────────────
+
+function HomePage({ navTo }) {
+  return (
+    <div style={{ paddingTop: 64 }}>
+      {/* Hero */}
+      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "80px 24px 60px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 60, alignItems: "center" }}>
+        <div>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(225,6,0,0.08)", color: "#E10600", padding: "6px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 24, textTransform: "uppercase" }}>
+            🌍 Global B2B Fashion Platform
+          </div>
+          <h1 style={{ fontFamily: "'Syne', sans-serif", fontSize: "clamp(36px, 5vw, 62px)", fontWeight: 800, lineHeight: 1.08, letterSpacing: "-0.03em", marginBottom: 20 }}>
+            Bulk Fashion<br /><span style={{ color: "#E10600" }}>Without Borders</span>
+          </h1>
+          <p style={{ fontSize: 18, color: "var(--text2)", marginBottom: 36, lineHeight: 1.6, maxWidth: 440 }}>
+            Connect with verified suppliers. Buy in bulk. Sell anywhere. Trusted by thousands of resellers worldwide.
+          </p>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <button className="rb-btn-primary" onClick={() => navTo("marketplace")} style={{ padding: "14px 28px", fontSize: 15, borderRadius: 10 }}>
+              Explore Products →
+            </button>
+            <button className="rb-btn-outline-red" onClick={() => navTo("signup")} style={{ padding: "14px 28px", fontSize: 15, borderRadius: 10 }}>
+              Become a Supplier
+            </button>
+          </div>
+          <div style={{ display: "flex", gap: 28, marginTop: 40 }}>
+            {[["12K+", "Suppliers"], ["180K+", "Products"], ["60+", "Countries"]].map(([n, l]) => (
+              <div key={l}>
+                <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 22, fontWeight: 800, color: "var(--text)" }}>{n}</div>
+                <div style={{ fontSize: 13, color: "var(--text2)", fontWeight: 500 }}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Product Grid Preview */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, borderRadius: 20, overflow: "hidden" }} className="hide-mobile">
+          {PRODUCTS.slice(0, 4).map((p, i) => (
+            <div key={p.id} style={{ aspectRatio: "1", overflow: "hidden", borderRadius: 12, position: "relative", cursor: "pointer" }} onClick={() => navTo("product", { product: p })}>
+              <img src={p.image} alt={p.name} style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.3s" }}
+                onMouseEnter={e => e.target.style.transform = "scale(1.05)"}
+                onMouseLeave={e => e.target.style.transform = "scale(1)"}
+              />
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 60%)" }} />
+              <div style={{ position: "absolute", bottom: 10, left: 10, color: "white" }}>
+                <div style={{ fontSize: 12, fontWeight: 700 }}>${p.pricePerUnit}/unit</div>
+                <div style={{ fontSize: 11, opacity: 0.8 }}>MOQ {p.moq}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section style={{ background: "var(--bg2)", padding: "60px 24px" }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 30, fontWeight: 800, marginBottom: 8, letterSpacing: "-0.02em" }}>Shop by Category</h2>
+          <p style={{ color: "var(--text2)", marginBottom: 36, fontSize: 15 }}>Browse thousands of products across all fashion categories</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 14 }}>
+            {CATEGORIES.map(cat => (
+              <CategoryCard key={cat.id} cat={cat} navTo={navTo} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "80px 24px" }}>
+        <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 30, fontWeight: 800, textAlign: "center", marginBottom: 48, letterSpacing: "-0.02em" }}>Why RedBulk?</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 24 }}>
+          {[
+            { icon: <IconVerified />, title: "Verified Suppliers", desc: "Every supplier is manually reviewed. Verified badges shown for trusted businesses with proven track records." },
+            { icon: <IconGlobe />, title: "Country Filters", desc: "Filter suppliers by origin country and shipping destinations. Find exactly who ships to your market." },
+            { icon: <IconShield />, title: "Secure Messaging", desc: "Communicate directly and safely with suppliers through our built-in encrypted messaging system." },
+          ].map(f => (
+            <div key={f.title} className="rb-card" style={{ padding: 28 }}>
+              <div style={{ width: 44, height: 44, background: "rgba(225,6,0,0.08)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16, color: "#E10600" }}>{f.icon}</div>
+              <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>{f.title}</h3>
+              <p style={{ fontSize: 14, color: "var(--text2)", lineHeight: 1.6 }}>{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA Banner */}
+      <section style={{ background: "#E10600", padding: "60px 24px", textAlign: "center" }}>
+        <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 34, fontWeight: 800, color: "white", marginBottom: 12, letterSpacing: "-0.02em" }}>Ready to scale your fashion business?</h2>
+        <p style={{ color: "rgba(255,255,255,0.85)", fontSize: 16, marginBottom: 28 }}>Join 12,000+ suppliers and buyers already on RedBulk</p>
+        <button onClick={() => navTo("signup")} style={{ background: "white", color: "#E10600", border: "none", padding: "14px 32px", borderRadius: 10, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+          Get Started Free →
+        </button>
+      </section>
+    </div>
+  );
+}
+
+function CategoryCard({ cat, navTo }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div onClick={() => navTo("marketplace")} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      style={{ background: "var(--bg)", border: "1.5px solid var(--border)", borderRadius: 14, padding: "24px 16px", textAlign: "center", cursor: "pointer", transition: "all 0.2s", transform: hovered ? "translateY(-3px)" : "none", boxShadow: hovered ? "var(--shadow-md)" : "none" }}>
+      <div style={{ fontSize: 32, marginBottom: 10 }}>{cat.icon}</div>
+      <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{cat.name}</div>
+    </div>
+  );
+}
+
+// ─── MARKETPLACE PAGE ─────────────────────────────────────────────────────────
+
+function MarketplacePage({ products, allProducts, saved, toggleSave, navTo, countryOf, filterCategory, setFilterCategory, filterCountry, setFilterCountry, filterVerified, setFilterVerified }) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sortBy, setSortBy] = useState("newest");
+
+  const sorted = [...products].sort((a, b) => {
+    if (sortBy === "price") return a.pricePerUnit - b.pricePerUnit;
+    if (sortBy === "moq") return a.moq - b.moq;
+    return 0;
+  });
+
+  return (
+    <div style={{ paddingTop: 64, maxWidth: 1280, margin: "0 auto", display: "flex", gap: 0 }}>
+      {/* Sidebar */}
+      <aside style={{ width: sidebarOpen ? 240 : 0, overflow: "hidden", flexShrink: 0, transition: "width 0.3s", borderRight: "1px solid var(--border)", minHeight: "calc(100vh - 64px)", padding: sidebarOpen ? "24px 16px" : 0 }} className="hide-mobile">
+        <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text2)", marginBottom: 16 }}>Filters</div>
+
+        <FilterGroup label="Category">
+          <select className="rb-select" value={filterCategory} onChange={e => setFilterCategory(e.target.value)} style={{ width: "100%" }}>
+            <option value="">All Categories</option>
+            {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </FilterGroup>
+
+        <FilterGroup label="Country of Origin">
+          <select className="rb-select" value={filterCountry} onChange={e => setFilterCountry(e.target.value)} style={{ width: "100%" }}>
+            <option value="">All Countries</option>
+            {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+          </select>
+        </FilterGroup>
+
+        <FilterGroup label="Verification">
+          <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 14 }}>
+            <input type="checkbox" checked={filterVerified} onChange={e => setFilterVerified(e.target.checked)} style={{ accentColor: "#E10600" }} />
+            Verified only
+          </label>
+        </FilterGroup>
+
+        <button className="rb-btn-secondary" onClick={() => { setFilterCategory(""); setFilterCountry(""); setFilterVerified(false); }} style={{ width: "100%", marginTop: 8, justifyContent: "center" }}>
+          Clear Filters
+        </button>
+      </aside>
+
+      {/* Main */}
+      <main style={{ flex: 1, padding: "24px 24px" }}>
+        {/* Filter Bar */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
+          <div style={{ fontSize: 14, color: "var(--text2)", fontWeight: 500 }}>{sorted.length} products</div>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
+            <select className="rb-select" value={sortBy} onChange={e => setSortBy(e.target.value)}>
+              <option value="newest">Sort: Newest</option>
+              <option value="price">Lowest Price</option>
+              <option value="moq">Lowest MOQ</option>
+            </select>
+            {/* Mobile filters */}
+            <div className="hide-desktop" style={{ display: "flex", gap: 8 }}>
+              <select className="rb-select" value={filterCategory} onChange={e => setFilterCategory(e.target.value)}>
+                <option value="">All Categories</option>
+                {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <select className="rb-select" value={filterCountry} onChange={e => setFilterCountry(e.target.value)}>
+                <option value="">All Countries</option>
+                {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Active Filter Tags */}
+        {(filterCategory || filterCountry || filterVerified) && (
+          <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+            {filterCategory && <span className="tag" style={{ cursor: "pointer" }} onClick={() => setFilterCategory("")}>
+              {CATEGORIES.find(c => c.id === filterCategory)?.name} ✕
+            </span>}
+            {filterCountry && <span className="tag" style={{ cursor: "pointer" }} onClick={() => setFilterCountry("")}>
+              {COUNTRIES.find(c => c.code === filterCountry)?.name} ✕
+            </span>}
+            {filterVerified && <span className="tag" style={{ cursor: "pointer" }} onClick={() => setFilterVerified(false)}>Verified Only ✕</span>}
+          </div>
+        )}
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16 }}>
+          {sorted.map(p => (
+            <ProductCard key={p.id} product={p} saved={saved} toggleSave={toggleSave} navTo={navTo} countryOf={countryOf} />
+          ))}
+        </div>
+        {sorted.length === 0 && (
+          <div style={{ textAlign: "center", padding: "80px 0", color: "var(--text2)" }}>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>🔍</div>
+            <div style={{ fontWeight: 600 }}>No products found</div>
+            <div style={{ fontSize: 14, marginTop: 4 }}>Try adjusting your filters</div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function FilterGroup({ label, children }) {
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text2)", marginBottom: 8, letterSpacing: "0.04em", textTransform: "uppercase" }}>{label}</div>
+      {children}
+    </div>
+  );
+}
+
+function ProductCard({ product, saved, toggleSave, navTo, countryOf }) {
+  const [hovered, setHovered] = useState(false);
+  const country = countryOf(product.country);
+  return (
+    <div className="rb-card" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      style={{ overflow: "hidden", transition: "all 0.2s", transform: hovered ? "translateY(-2px)" : "none", boxShadow: hovered ? "var(--shadow-md)" : "var(--shadow)" }}>
+      <div style={{ position: "relative", aspectRatio: "4/3", overflow: "hidden" }}>
+        <img src={product.image} alt={product.name} style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.3s", transform: hovered ? "scale(1.04)" : "scale(1)" }} />
+        <button onClick={e => { e.stopPropagation(); toggleSave(product.id); }}
+          style={{ position: "absolute", top: 10, right: 10, background: "rgba(255,255,255,0.9)", border: "none", borderRadius: "50%", width: 34, height: 34, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <IconHeart filled={saved.includes(product.id)} />
+        </button>
+        {product.verified && (
+          <div style={{ position: "absolute", top: 10, left: 10 }}>
+            <span className="verified-badge">✓ Verified</span>
+          </div>
+        )}
+      </div>
+      <div style={{ padding: "14px 14px 16px" }}>
+        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4, lineHeight: 1.3 }}>{product.name}</div>
+        <div style={{ fontSize: 12, color: "var(--text2)", marginBottom: 10 }}>{product.supplier}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+          <span style={{ fontSize: 13 }}>{country.flag}</span>
+          <span style={{ fontSize: 12, color: "var(--text2)" }}>{country.name}</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+          <div>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#E10600" }}>${product.pricePerUnit}</span>
+            <span style={{ fontSize: 12, color: "var(--text2)" }}>/unit</span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--text2)", background: "var(--bg3)", padding: "4px 8px", borderRadius: 6 }}>
+            MOQ {product.moq}
+          </div>
+        </div>
+        <button className="rb-btn-primary" style={{ width: "100%", justifyContent: "center", padding: "10px" }} onClick={() => navTo("product", { product })}>
+          View Details
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── PRODUCT DETAIL PAGE ──────────────────────────────────────────────────────
+
+function ProductDetailPage({ product, saved, toggleSave, navTo, goBack, countryOf, activeTab, setActiveTab, loggedIn }) {
+  const country = countryOf(product.country);
+  const supplier = SUPPLIERS.find(s => s.name === product.supplier);
+
+  return (
+    <div style={{ paddingTop: 64, maxWidth: 1280, margin: "0 auto", padding: "88px 24px 60px" }}>
+      {/* Back + Breadcrumb */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+        <button onClick={goBack} style={{ background: "none", border: "1.5px solid var(--border)", borderRadius: 8, color: "var(--text2)", cursor: "pointer", padding: "6px 12px", display: "flex", alignItems: "center", gap: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 600, flexShrink: 0 }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = "#E10600"; e.currentTarget.style.color = "#E10600"; }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--text2)"; }}>
+          <IconArrowLeft /> Back
+        </button>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: "var(--text2)" }}>
+          <span onClick={() => navTo("home")} style={{ cursor: "pointer", color: "#E10600" }}>Home</span>
+          <span>›</span>
+          <span onClick={() => navTo("marketplace")} style={{ cursor: "pointer", color: "#E10600" }}>Marketplace</span>
+          <span>›</span>
+          <span>{product.name}</span>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, alignItems: "start" }}>
+        {/* Left: Image */}
+        <div>
+          <div style={{ borderRadius: 16, overflow: "hidden", aspectRatio: "1", marginBottom: 12 }}>
+            <img src={product.image} alt={product.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+            {[...Array(4)].map((_, i) => (
+              <div key={i} style={{ borderRadius: 8, overflow: "hidden", aspectRatio: "1", opacity: i === 0 ? 1 : 0.5, cursor: "pointer", border: i === 0 ? "2px solid #E10600" : "2px solid transparent" }}>
+                <img src={product.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: Details */}
+        <div>
+          {product.verified && <span className="verified-badge" style={{ marginBottom: 12, display: "inline-flex" }}>✓ Verified Supplier</span>}
+          <h1 style={{ fontFamily: "'Syne', sans-serif", fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", marginBottom: 8 }}>{product.name}</h1>
+          <div onClick={() => supplier && navTo("supplier", { supplier })} style={{ fontSize: 14, color: "#E10600", fontWeight: 600, cursor: "pointer", marginBottom: 16 }}>
+            {product.supplier} →
+          </div>
+
+          <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+            {product.tags.map(t => <span key={t} className="tag">{t}</span>)}
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 24 }}>
+            {[
+              ["Country", `${country.flag} ${country.name}`],
+              ["Price/Unit", `$${product.pricePerUnit}`],
+              ["MOQ", `${product.moq} units`],
+              ["In Stock", `${product.stock.toLocaleString()} units`],
+            ].map(([l, v]) => (
+              <div key={l} className="rb-card" style={{ padding: "12px 16px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text2)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>{l}</div>
+                <div style={{ fontSize: 16, fontWeight: 700 }}>{v}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="rb-card" style={{ padding: "12px 16px", marginBottom: 24 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text2)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>Ships To</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {COUNTRIES.slice(0, 5).map(c => <span key={c.code} className="tag">{c.flag} {c.name}</span>)}
+              <span className="tag">+20 more</span>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+            <button className="rb-btn-primary" style={{ flex: 1, justifyContent: "center", padding: "13px" }}>
+              <IconMessage /> Contact Supplier
+            </button>
+            <button className="rb-btn-outline-red" onClick={() => toggleSave(product.id)} style={{ padding: "13px 16px" }}>
+              <IconHeart filled={saved.includes(product.id)} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ marginTop: 48 }}>
+        <div style={{ display: "flex", borderBottom: "1px solid var(--border)", marginBottom: 24 }}>
+          {["description", "shipping", "reviews"].map(tab => (
+            <button key={tab} onClick={() => setActiveTab(tab)}
+              style={{ background: "none", border: "none", padding: "12px 20px", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600, color: activeTab === tab ? "#E10600" : "var(--text2)", borderBottom: activeTab === tab ? "2px solid #E10600" : "2px solid transparent", marginBottom: -1, textTransform: "capitalize" }}>
+              {tab === "shipping" ? "Shipping & Payment" : tab}
+            </button>
+          ))}
+        </div>
+        {activeTab === "description" && (
+          <p style={{ fontSize: 15, color: "var(--text2)", lineHeight: 1.7, maxWidth: 700 }}>{product.description}</p>
+        )}
+        {activeTab === "shipping" && (
+          <div style={{ fontSize: 15, color: "var(--text2)", lineHeight: 1.7 }}>
+            <p>Shipping terms are negotiated directly between buyer and supplier. Payment methods accepted include T/T (Bank Transfer), L/C (Letter of Credit), and Western Union for smaller orders.</p>
+            <p style={{ marginTop: 12 }}>Typical lead time: 15–30 days after order confirmation. Contact supplier for precise shipping quotes to your country.</p>
+          </div>
+        )}
+        {activeTab === "reviews" && (
+          <div style={{ color: "var(--text2)", fontSize: 14 }}>
+            <p>⭐ Reviews coming soon. Be the first to review this supplier.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── SUPPLIER PROFILE PAGE ────────────────────────────────────────────────────
+
+function SupplierProfilePage({ supplier, products, navTo, goBack, countryOf, saved, toggleSave }) {
+  const supplierProducts = products.filter(p => p.supplier === supplier.name);
+  const country = countryOf(supplier.country);
+
+  return (
+    <div style={{ paddingTop: 64, maxWidth: 1280, margin: "0 auto", padding: "88px 24px 60px" }}>
+      {/* Back */}
+      <button onClick={goBack} style={{ background: "none", border: "1.5px solid var(--border)", borderRadius: 8, color: "var(--text2)", cursor: "pointer", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 600, marginBottom: 24 }}
+        onMouseEnter={e => { e.currentTarget.style.borderColor = "#E10600"; e.currentTarget.style.color = "#E10600"; }}
+        onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--text2)"; }}>
+        <IconArrowLeft /> Back
+      </button>
+      {/* Header */}
+      <div className="rb-card" style={{ padding: "32px", marginBottom: 32, display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div style={{ width: 80, height: 80, background: "#E10600", borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: 28, fontWeight: 800, flexShrink: 0 }}>
+          {supplier.name[0]}
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+            <h1 style={{ fontFamily: "'Syne', sans-serif", fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em" }}>{supplier.name}</h1>
+            {supplier.verified && <span className="verified-badge">✓ Verified</span>}
+          </div>
+          <div style={{ display: "flex", gap: 16, color: "var(--text2)", fontSize: 14, flexWrap: "wrap", marginBottom: 12 }}>
+            <span>{country.flag} {country.name}</span>
+            <span>📦 {supplier.listings} Active Listings</span>
+          </div>
+          <p style={{ fontSize: 14, color: "var(--text2)", maxWidth: 600, lineHeight: 1.6 }}>{supplier.about}</p>
+        </div>
+        <div>
+          <button className="rb-btn-primary"><IconMessage /> Contact Supplier</button>
+        </div>
+      </div>
+
+      {/* Contact Info */}
+      <div className="rb-card" style={{ padding: 24, marginBottom: 32 }}>
+        <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Contact Information</h2>
+        <div style={{ display: "flex", gap: 24, flexWrap: "wrap", fontSize: 14, color: "var(--text2)" }}>
+          <span>📞 {supplier.contact}</span>
+          <span>✉️ {supplier.email}</span>
+          <span>🌐 Ships to 45+ countries</span>
+        </div>
+      </div>
+
+      {/* Listings */}
+      <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 20, fontWeight: 800, marginBottom: 20 }}>Listings ({supplierProducts.length})</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16 }}>
+        {supplierProducts.map(p => (
+          <ProductCard key={p.id} product={p} saved={saved} toggleSave={toggleSave} navTo={navTo} countryOf={countryOf} />
+        ))}
+      </div>
+      {supplierProducts.length === 0 && <p style={{ color: "var(--text2)" }}>No listings from this supplier yet.</p>}
+    </div>
+  );
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+
+function DashboardPage({ loggedIn, accountType, navTo, saved, toggleSave, products, section, setSection, addListingForm, setAddListingForm }) {
+  const savedProducts = products.filter(p => saved.includes(p.id));
+
+  const buyerNav = [
+    { id: "saved", icon: <IconHeart filled={false} />, label: "Saved Items" },
+    { id: "messages", icon: <IconMessage />, label: "Messages" },
+    { id: "settings", icon: <IconSettings />, label: "Settings" },
+  ];
+
+  const supplierNav = [
+    { id: "listings", icon: <IconList />, label: "My Listings" },
+    { id: "add", icon: <IconPlus />, label: "Add Listing" },
+    { id: "messages", icon: <IconMessage />, label: "Messages" },
+    { id: "analytics", icon: <IconBarChart />, label: "Analytics" },
+    { id: "settings", icon: <IconSettings />, label: "Settings" },
+  ];
+
+  const navItems = accountType === "supplier" ? supplierNav : buyerNav;
+
+  return (
+    <div style={{ paddingTop: 64, maxWidth: 1280, margin: "0 auto", display: "flex", minHeight: "calc(100vh - 64px)" }}>
+      {/* Sidebar */}
+      <aside style={{ width: 220, borderRight: "1px solid var(--border)", padding: "24px 12px", flexShrink: 0 }} className="hide-mobile">
+        <div style={{ marginBottom: 24, padding: "12px 12px" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text2)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Account Type</div>
+          <div style={{ fontWeight: 700, textTransform: "capitalize" }}>{accountType}</div>
+        </div>
+        {navItems.map(item => (
+          <button key={item.id} onClick={() => item.id === "messages" ? navTo("messages") : setSection(item.id)}
+            style={{ width: "100%", background: section === item.id ? "rgba(225,6,0,0.08)" : "none", border: "none", borderRadius: 10, padding: "11px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, color: section === item.id ? "#E10600" : "var(--text2)", fontFamily: "inherit", fontSize: 14, fontWeight: section === item.id ? 600 : 400, marginBottom: 2, textAlign: "left" }}>
+            {item.icon} {item.label}
+          </button>
+        ))}
+      </aside>
+
+      {/* Main */}
+      <main style={{ flex: 1, padding: 32 }}>
+        {/* Buyer: Saved */}
+        {section === "saved" && accountType === "buyer" && (
+          <div>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 22, fontWeight: 800, marginBottom: 24 }}>Saved Items</h2>
+            {savedProducts.length === 0 ? (
+              <div style={{ textAlign: "center", padding: 60, color: "var(--text2)" }}>
+                <div style={{ fontSize: 36, marginBottom: 12 }}>💾</div>
+                <div>No saved items yet. Browse the marketplace!</div>
+                <button className="rb-btn-primary" onClick={() => navTo("marketplace")} style={{ marginTop: 16 }}>Explore Products</button>
+              </div>
+            ) : (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
+                {savedProducts.map(p => (
+                  <ProductCard key={p.id} product={p} saved={saved} toggleSave={toggleSave} navTo={navTo} countryOf={c => COUNTRIES.find(x => x.code === c) || { flag: "🌍", name: c }} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Supplier: Listings */}
+        {section === "listings" && accountType === "supplier" && (
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+              <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 22, fontWeight: 800 }}>My Listings</h2>
+              <button className="rb-btn-primary" onClick={() => setSection("add")}><IconPlus /> Add Listing</button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
+              {PRODUCTS.slice(0, 3).map(p => (
+                <ProductCard key={p.id} product={p} saved={[]} toggleSave={() => {}} navTo={navTo} countryOf={c => COUNTRIES.find(x => x.code === c) || { flag: "🌍", name: c }} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Supplier: Add Listing */}
+        {section === "add" && accountType === "supplier" && (
+          <div style={{ maxWidth: 600 }}>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 22, fontWeight: 800, marginBottom: 24 }}>Add New Listing</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {[
+                { label: "Product Name", key: "name", placeholder: "e.g. Premium Cotton T-Shirts" },
+                { label: "Price Per Unit (USD)", key: "price", placeholder: "e.g. 2.50", type: "number" },
+                { label: "MOQ (Minimum Order Qty)", key: "moq", placeholder: "e.g. 500", type: "number" },
+                { label: "Stock Quantity", key: "stock", placeholder: "e.g. 10000", type: "number" },
+              ].map(f => (
+                <div key={f.key}>
+                  <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>{f.label}</label>
+                  <input className="rb-input" type={f.type || "text"} placeholder={f.placeholder} value={addListingForm[f.key]} onChange={e => setAddListingForm(p => ({ ...p, [f.key]: e.target.value }))} />
+                </div>
+              ))}
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>Category</label>
+                <select className="rb-select" value={addListingForm.category} onChange={e => setAddListingForm(p => ({ ...p, category: e.target.value }))} style={{ width: "100%" }}>
+                  <option value="">Select category</option>
+                  {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>Country of Origin</label>
+                <select className="rb-select" value={addListingForm.country} onChange={e => setAddListingForm(p => ({ ...p, country: e.target.value }))} style={{ width: "100%" }}>
+                  <option value="">Select country</option>
+                  {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>Product Description</label>
+                <textarea className="rb-input" rows={4} placeholder="Describe your product, materials, sizes, colors…" value={addListingForm.description} onChange={e => setAddListingForm(p => ({ ...p, description: e.target.value }))} style={{ resize: "vertical" }} />
+              </div>
+              <div>
+                <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>Upload Images</label>
+                <div style={{ border: "2px dashed var(--border)", borderRadius: 10, padding: "30px", textAlign: "center", cursor: "pointer", color: "var(--text2)", fontSize: 14 }}>
+                  📷 Click to upload product photos (up to 8 images)
+                </div>
+              </div>
+              <button className="rb-btn-primary" style={{ padding: "14px", justifyContent: "center", fontSize: 15 }}>Publish Listing</button>
+            </div>
+          </div>
+        )}
+
+        {/* Analytics */}
+        {section === "analytics" && (
+          <div>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 22, fontWeight: 800, marginBottom: 24 }}>Analytics</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16, marginBottom: 32 }}>
+              {[["1,204", "Profile Views"], ["347", "Listing Views"], ["28", "Contact Requests"], ["12", "Active Listings"]].map(([n, l]) => (
+                <div key={l} className="rb-card" style={{ padding: 20 }}>
+                  <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 28, fontWeight: 800, color: "#E10600" }}>{n}</div>
+                  <div style={{ fontSize: 13, color: "var(--text2)" }}>{l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Settings */}
+        {section === "settings" && (
+          <div style={{ maxWidth: 500 }}>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 22, fontWeight: 800, marginBottom: 24 }}>Settings</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {[["Full Name", "John Doe"], ["Email", "john@example.com"], ["Company Name", "My Fashion Store"], ["Country", "USA"]].map(([l, v]) => (
+                <div key={l}>
+                  <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>{l}</label>
+                  <input className="rb-input" defaultValue={v} />
+                </div>
+              ))}
+              <button className="rb-btn-primary" style={{ justifyContent: "center" }}>Save Changes</button>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+// ─── MESSAGES ─────────────────────────────────────────────────────────────────
+
+function MessagesPage({ messages, msgThread, setMsgThread, msgInput, setMsgInput, sendMsg, goBack }) {
+  const threads = [
+    { id: 1, name: "Shanghai TextileCo", last: "Hello! We have your requested items..." },
+    { id: 2, name: "Ankara Fashion Hub", last: "Please send us your specifications." },
+  ];
+
+  return (
+    <div style={{ paddingTop: 64, height: "100vh", display: "flex" }}>
+      {/* Thread list */}
+      <div style={{ width: 280, borderRight: "1px solid var(--border)", overflow: "auto", flexShrink: 0 }}>
+        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 10 }}>
+          <button onClick={goBack} style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer", padding: 4, display: "flex", alignItems: "center" }}
+            onMouseEnter={e => e.currentTarget.style.color = "#E10600"}
+            onMouseLeave={e => e.currentTarget.style.color = "var(--text2)"}>
+            <IconArrowLeft />
+          </button>
+          <span style={{ fontWeight: 700 }}>Messages</span>
+        </div>
+        {threads.map(t => (
+          <div key={t.id} onClick={() => setMsgThread(t.id)}
+            style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", cursor: "pointer", background: msgThread === t.id ? "rgba(225,6,0,0.05)" : "transparent" }}
+            onMouseEnter={e => e.currentTarget.style.background = "var(--bg2)"}
+            onMouseLeave={e => e.currentTarget.style.background = msgThread === t.id ? "rgba(225,6,0,0.05)" : "transparent"}>
+            <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 3 }}>{t.name}</div>
+            <div style={{ fontSize: 12, color: "var(--text2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.last}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Chat window */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+        {msgThread ? (
+          <>
+            <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", fontWeight: 700 }}>
+              {threads.find(t => t.id === msgThread)?.name}
+            </div>
+            <div style={{ flex: 1, overflow: "auto", padding: "20px" }}>
+              {(messages[msgThread] || []).map((m, i) => (
+                <div key={i} style={{ display: "flex", justifyContent: m.from === "me" ? "flex-end" : "flex-start", marginBottom: 12 }}>
+                  <div style={{ maxWidth: "70%", background: m.from === "me" ? "#E10600" : "var(--bg2)", color: m.from === "me" ? "white" : "var(--text)", padding: "10px 14px", borderRadius: m.from === "me" ? "14px 14px 4px 14px" : "14px 14px 14px 4px", fontSize: 14 }}>
+                    <div>{m.text}</div>
+                    <div style={{ fontSize: 11, opacity: 0.7, marginTop: 4, textAlign: m.from === "me" ? "right" : "left" }}>{m.time}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ padding: "12px 20px", borderTop: "1px solid var(--border)", display: "flex", gap: 10 }}>
+              <input className="rb-input" value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendMsg()} placeholder="Type a message…" />
+              <button className="rb-btn-primary" onClick={sendMsg} style={{ padding: "10px 16px", flexShrink: 0 }}><IconSend /></button>
+            </div>
+          </>
+        ) : (
+          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text2)", flexDirection: "column", gap: 12 }}>
+            <IconMessage />
+            <div>Select a conversation to start messaging</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── LOGIN ────────────────────────────────────────────────────────────────────
+
+function LoginPage({ navTo, goBack, form, setForm, setLoggedIn, setAccountType }) {
+  const handleLogin = () => {
+    setLoggedIn(true);
+    setAccountType(form.type);
+    navTo("dashboard");
+  };
+
+  return (
+    <div style={{ paddingTop: 64, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "80px 24px", flexDirection: "column" }}>
+      <div style={{ width: "100%", maxWidth: 420, marginBottom: 12 }}>
+        <button onClick={goBack} style={{ background: "none", border: "1.5px solid var(--border)", borderRadius: 8, color: "var(--text2)", cursor: "pointer", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 600 }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = "#E10600"; e.currentTarget.style.color = "#E10600"; }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--text2)"; }}>
+          <IconArrowLeft /> Back
+        </button>
+      </div>
+      <div className="rb-card" style={{ width: "100%", maxWidth: 420, padding: 40 }}>
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}><IconCart /></div>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 24, fontWeight: 800 }}>Welcome back</h2>
+          <p style={{ color: "var(--text2)", fontSize: 14, marginTop: 4 }}>Sign in to your RedBulk account</p>
+        </div>
+
+        <div style={{ display: "flex", marginBottom: 24, borderRadius: 8, overflow: "hidden", border: "1.5px solid var(--border)" }}>
+          {["buyer", "supplier"].map(t => (
+            <button key={t} onClick={() => setForm(f => ({ ...f, type: t }))}
+              style={{ flex: 1, padding: "10px", background: form.type === t ? "#E10600" : "transparent", color: form.type === t ? "white" : "var(--text2)", border: "none", cursor: "pointer", fontFamily: "inherit", fontWeight: 600, fontSize: 13, textTransform: "capitalize" }}>
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div>
+            <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>Email</label>
+            <input className="rb-input" type="email" placeholder="you@example.com" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+          </div>
+          <div>
+            <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>Password</label>
+            <input className="rb-input" type="password" placeholder="••••••••" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
+          </div>
+          <button className="rb-btn-primary" onClick={handleLogin} style={{ padding: "13px", justifyContent: "center", fontSize: 15, marginTop: 4 }}>
+            Sign In
+          </button>
+        </div>
+
+        <p style={{ textAlign: "center", fontSize: 14, color: "var(--text2)", marginTop: 20 }}>
+          Don't have an account? <span style={{ color: "#E10600", cursor: "pointer", fontWeight: 600 }} onClick={() => navTo("signup")}>Sign Up</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── SIGNUP ───────────────────────────────────────────────────────────────────
+
+function SignupPage({ navTo, goBack, setLoggedIn, setAccountType }) {
+  const [type, setType] = useState("buyer");
+  const [form, setForm] = useState({ name: "", email: "", password: "", company: "", country: "" });
+
+  const handleSignup = () => {
+    setLoggedIn(true);
+    setAccountType(type);
+    navTo("dashboard");
+  };
+
+  return (
+    <div style={{ paddingTop: 64, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "80px 24px", flexDirection: "column" }}>
+      <div style={{ width: "100%", maxWidth: 460, marginBottom: 12 }}>
+        <button onClick={goBack} style={{ background: "none", border: "1.5px solid var(--border)", borderRadius: 8, color: "var(--text2)", cursor: "pointer", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 600 }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = "#E10600"; e.currentTarget.style.color = "#E10600"; }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--text2)"; }}>
+          <IconArrowLeft /> Back
+        </button>
+      </div>
+      <div className="rb-card" style={{ width: "100%", maxWidth: 460, padding: 40 }}>
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}><IconCart /></div>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 24, fontWeight: 800 }}>Join RedBulk</h2>
+          <p style={{ color: "var(--text2)", fontSize: 14, marginTop: 4 }}>Create your free account today</p>
+        </div>
+
+        <div style={{ display: "flex", marginBottom: 24, borderRadius: 8, overflow: "hidden", border: "1.5px solid var(--border)" }}>
+          {["buyer", "supplier"].map(t => (
+            <button key={t} onClick={() => setType(t)}
+              style={{ flex: 1, padding: "10px", background: type === t ? "#E10600" : "transparent", color: type === t ? "white" : "var(--text2)", border: "none", cursor: "pointer", fontFamily: "inherit", fontWeight: 600, fontSize: 13, textTransform: "capitalize" }}>
+              I'm a {t}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {[
+            { label: "Full Name", key: "name", placeholder: "John Doe" },
+            { label: "Email Address", key: "email", placeholder: "you@example.com", type: "email" },
+            { label: "Company / Business Name", key: "company", placeholder: "My Fashion Co." },
+            { label: "Password", key: "password", placeholder: "Min. 8 characters", type: "password" },
+          ].map(f => (
+            <div key={f.key}>
+              <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>{f.label}</label>
+              <input className="rb-input" type={f.type || "text"} placeholder={f.placeholder} value={form[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} />
+            </div>
+          ))}
+          <div>
+            <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>Country</label>
+            <select className="rb-select" value={form.country} onChange={e => setForm(p => ({ ...p, country: e.target.value }))} style={{ width: "100%" }}>
+              <option value="">Select your country</option>
+              {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+              <option value="US">🇺🇸 United States</option>
+              <option value="GB">🇬🇧 United Kingdom</option>
+              <option value="DE">🇩🇪 Germany</option>
+              <option value="FR">🇫🇷 France</option>
+            </select>
+          </div>
+          <button className="rb-btn-primary" onClick={handleSignup} style={{ padding: "13px", justifyContent: "center", fontSize: 15, marginTop: 4 }}>
+            Create Account →
+          </button>
+        </div>
+
+        <p style={{ textAlign: "center", fontSize: 13, color: "var(--text2)", marginTop: 20 }}>
+          By signing up you agree to our <span style={{ color: "#E10600", cursor: "pointer" }}>Terms</span> and <span style={{ color: "#E10600", cursor: "pointer" }}>Privacy Policy</span>
+        </p>
+        <p style={{ textAlign: "center", fontSize: 14, color: "var(--text2)", marginTop: 8 }}>
+          Already have an account? <span style={{ color: "#E10600", cursor: "pointer", fontWeight: 600 }} onClick={() => navTo("login")}>Sign In</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── FOOTER ───────────────────────────────────────────────────────────────────
+
+function Footer({ navTo }) {
+  return (
+    <footer style={{ background: "var(--bg2)", borderTop: "1px solid var(--border)", padding: "48px 24px 32px" }}>
+      <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 40, marginBottom: 40 }}>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+              <IconCart />
+              <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 18, fontWeight: 800 }}>
+                <span style={{ color: "#E10600" }}>Red</span><span style={{ color: "var(--text)" }}>Bulk</span>
+              </span>
+            </div>
+            <p style={{ fontSize: 13, color: "var(--text2)", lineHeight: 1.6, maxWidth: 240 }}>
+              The global B2B bulk fashion marketplace connecting suppliers and buyers across 60+ countries.
+            </p>
+          </div>
+          {[
+            { title: "Platform", links: ["Marketplace", "Suppliers", "Buyers", "Pricing"] },
+            { title: "Company", links: ["About", "How it Works", "Blog", "Contact"] },
+            { title: "Legal", links: ["Terms", "Privacy", "Cookie Policy", "Compliance"] },
+          ].map(col => (
+            <div key={col.title}>
+              <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 14, color: "var(--text2)" }}>{col.title}</div>
+              {col.links.map(l => (
+                <div key={l} style={{ fontSize: 14, color: "var(--text2)", marginBottom: 10, cursor: "pointer" }}
+                  onMouseEnter={e => e.currentTarget.style.color = "#E10600"}
+                  onMouseLeave={e => e.currentTarget.style.color = "var(--text2)"}>{l}</div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div style={{ borderTop: "1px solid var(--border)", paddingTop: 20, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <div style={{ fontSize: 13, color: "var(--text2)" }}>© 2024 RedBulk. All rights reserved.</div>
+          <div style={{ display: "flex", gap: 16 }}>
+            {["Twitter", "LinkedIn", "Instagram"].map(s => (
+              <span key={s} style={{ fontSize: 13, color: "var(--text2)", cursor: "pointer" }}
+                onMouseEnter={e => e.currentTarget.style.color = "#E10600"}
+                onMouseLeave={e => e.currentTarget.style.color = "var(--text2)"}>{s}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
